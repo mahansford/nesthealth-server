@@ -39,7 +39,7 @@ This repository is the **NestHealth server**: a small, dependency-free Node.js p
 <p align="center">
   <img src=".github/assets/1-family.png" width="200" alt="Family screen: each child's latest temperature and when their next dose is due">
   &nbsp;
-  <img src=".github/assets/2-child.png" width="200" alt="A child's page with a temperature chart and doses marked">
+  <img src=".github/assets/2-child.png" width="200" alt="A child's page with dose rings, their latest temperature and Quick Dose">
   &nbsp;
   <img src=".github/assets/3-temperature.png" width="200" alt="Logging a temperature">
   &nbsp;
@@ -77,6 +77,7 @@ This repository is the **NestHealth server**: a small, dependency-free Node.js p
 
 **Seeing the picture**
 - A family screen with everyone's latest reading and "next dose" countdowns.
+- Keeps prescription plans made in the iPhone app (times of day only) and shows them in the web app.
 - Temperature charts over 24 hours to 30 days, with doses marked.
 - A day-by-day history for each person, a log for the whole family, and CSV export.
 
@@ -107,7 +108,13 @@ Then open `http://<server-address>:8080` (for example `http://192.168.1.20:8080`
 
 It also runs in NAS apps such as Synology Container Manager and Portainer: use the image `hansford909/nesthealth-server`, port `8080`, and a volume or folder mounted at `/data`. If you mount a folder, set `PUID` and `PGID` to the user and group that own it.
 
-**Unraid:** install **NestHealth** from Community Applications (or add the template from `https://raw.githubusercontent.com/mahansford/nesthealth-server/main/unraid/nesthealth.xml`). It stores data in `/mnt/user/appdata/nesthealth` and runs as `99:100`.
+**Unraid:** search for **NestHealth** in **Apps** (Community Applications). If it isn't listed yet, open Unraid's terminal and add the template yourself:
+
+```bash
+curl -o /boot/config/plugins/dockerMan/templates-user/my-nesthealth.xml https://raw.githubusercontent.com/mahansford/nesthealth-server/main/unraid/nesthealth.xml
+```
+
+Then go to **Docker → Add Container** and choose **nesthealth** under Template. It stores data in `/mnt/user/appdata/nesthealth` and runs as `99:100`.
 
 <details>
 <summary><strong>Building the image from source</strong></summary>

@@ -48,10 +48,10 @@ function session(env) {
 
 /**
  * Sends one notification. Returns { status, reason }. Status 410, or 400 with BadDeviceToken,
- * means the token is no longer valid and should be removed.
+ * means the token is no longer valid and should be removed. With `silent`, nothing is shown: the app just refreshes.
  */
 function send(device, message) {
-  const payload = JSON.stringify({
+  const payload = JSON.stringify(message.silent ? { aps: { 'content-available': 1 } } : {
     aps: {
       alert: { title: message.title, body: message.body },
       sound: 'default',
@@ -68,8 +68,8 @@ function send(device, message) {
       ':path': `/3/device/${device.token}`,
       authorization: `bearer ${authToken()}`,
       'apns-topic': cfg.bundleId,
-      'apns-push-type': 'alert',
-      'apns-priority': '10',
+      'apns-push-type': message.silent ? 'background' : 'alert',
+      'apns-priority': message.silent ? '5' : '10', // Apple requires 5 for background pushes
       'content-type': 'application/json',
     };
     if (message.tag) headers['apns-collapse-id'] = message.tag.slice(0, 64);

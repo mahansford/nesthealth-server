@@ -108,6 +108,7 @@ const S = {
   me: store.get('me', null), pushEndpoint: null, unlockedUntil: 0,
   user: null, // signed-in account
   personDoses: [], // each child's usual dose per medicine, entered by the parent
+  plans: [], // prescription times, worked out in the iPhone app
 };
 
 async function api(method, url, body) {
@@ -120,7 +121,7 @@ async function api(method, url, body) {
   return data;
 }
 function applyState(st) {
-  for (const k of ['people', 'parents', 'medicines', 'personDoses', 'settings', 'webhooks', 'devices', 'vapidPublicKey']) if (k in st) S[k] = st[k];
+  for (const k of ['people', 'parents', 'medicines', 'personDoses', 'plans', 'settings', 'webhooks', 'devices', 'vapidPublicKey']) if (k in st) S[k] = st[k];
   if (st.me) { S.user = st.me; if (st.me.parent_id) S.me = st.me.parent_id; }
   return st;
 }
@@ -156,7 +157,16 @@ function recentMeds(pid) {
   }
   return [...seen.values()];
 }
+/** A running prescription plan. The iPhone app makes plans and moves them for food and late doses; here they're shown, not worked out. */
+const planFor = (pid, mid) => S.plans.find((x) => x.person_id === pid && x.medicine_id === mid && (!x.days || Date.now() < x.start_at + x.days * DAY));
+const lengthText = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} hour${min < 120 ? '' : 's'}${min % 60 ? ` ${min % 60} min` : ''}`);
+function planText(x) {
+  const times = x.times.map((t) => fmtTime(new Date().setHours(Math.floor(t / 60), t % 60, 0, 0))).join(', ');
+  const food = x.food === 'empty' ? ` · ${lengthText(x.before_min)} before food, or ${lengthText(x.after_min)} after` : x.food === 'with' ? ' · with food' : '';
+  return `Plan: ${times}${food}`;
+}
 function medChip(pid, { name, med, st }) {
+  if (planFor(pid, med.id)) return `<span class="chip" style="--c:var(--indigo)">${icon('pill')}${esc(name)} · last ${fmtTime(st.last.at)}</span>`;
   if (!hasRules(med, person(pid))) return `<span class="chip" style="--c:var(--indigo)">${icon('pill')}${esc(name)} · ${fmtTime(st.last.at)}</span>`;
   if (st.ready) return `<span class="chip" style="--c:var(--green)">${icon('check')}${esc(name)} · can give now</span>`;
   return `<span class="chip" style="--c:var(--orange)">${icon('clock')}${esc(name)} · next ${fmtTime(st.nextAt)}</span>`;
@@ -357,6 +367,8 @@ function viewPerson(pid) {
     const r = Dosing.rulesFor(m);
     let sub = [r.interval ? `every ${r.interval}h` : '', r.max ? `max ${r.max} in 24h` : ''].filter(Boolean).join(' · ') || 'No timing set';
     if (st.last) sub = `Last ${fmtWhen(st.last.at)}${st.last.by_name ? ' by ' + esc(st.last.by_name) : ''}${r.max ? ` · ${st.count24}/${r.max} in 24h` : ''}`;
+    const plan = planFor(pid, m.id);
+    if (plan) sub = `${esc(planText(plan))}${st.last ? `<br>Last ${fmtWhen(st.last.at)}${st.last.by_name ? ' by ' + esc(st.last.by_name) : ''}` : ''}`;
     const btn = st.ready
       ? `<button class="give-btn" data-give="${m.id}">Give ${esc(dose)}</button>`
       : `<button class="give-btn wait" data-give="${m.id}">${fmtTime(st.nextAt)}</button>`;
@@ -367,7 +379,9 @@ function viewPerson(pid) {
   const medRows = meds.map(({ name, med, st }) => {
     let sub = `Last ${fmtWhen(st.last.at)}${st.last.dose ? ' · ' + esc(st.last.dose) : ''}`;
     let value = '';
-    if (hasRules(med, p)) {
+    const plan = planFor(pid, med.id);
+    if (plan) sub += `<br>${esc(planText(plan))}`;
+    else if (hasRules(med, p)) {
       value = st.ready ? `<span class="status-ok">Can give now</span>` : `<span class="status-wait">${fmtTime(st.nextAt)}</span>`;
       if (!st.ready) sub += ` · in ${fmtIn(st.nextAt)}`;
     }
@@ -434,7 +448,7 @@ async function quickGive(p, m) {
   if (!(await confirmTooSoon(p, m))) return;
   const i = await alertDialog({
     title: `Give ${p.name} ${dose} of ${m.name}?`,
-    message: 'This is the usual dose you saved. Check it still matches the label on your bottle.',
+    message: `${planFor(p.id, m.id) ? `${planText(planFor(p.id, m.id))}. ` : ''}This is the usual dose you saved. Check it still matches the label on your bottle.`,
     buttons: [{ label: 'Cancel' }, { label: 'Give', role: 'primary' }],
   });
   if (i !== 1) return;

@@ -74,6 +74,12 @@ db.exec(`
     dose TEXT NOT NULL,
     PRIMARY KEY (person_id, medicine_id)
   );
+  CREATE TABLE IF NOT EXISTS plans (
+    person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL,
+    PRIMARY KEY (person_id, medicine_id)
+  );
   CREATE TABLE IF NOT EXISTS apns_devices (
     id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, environment TEXT NOT NULL DEFAULT 'production',
     session_id INTEGER REFERENCES sessions(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -140,12 +146,25 @@ const getState = (user) => ({
   parents: db.prepare('SELECT * FROM parents ORDER BY sort, id').all(),
   medicines: db.prepare('SELECT * FROM medicines WHERE archived = 0 ORDER BY name COLLATE NOCASE').all(),
   personDoses: db.prepare('SELECT person_id, medicine_id, dose FROM person_doses').all(),
+  plans: db.prepare('SELECT * FROM plans').all().map((r) => ({ ...JSON.parse(r.plan), person_id: r.person_id, medicine_id: r.medicine_id })),
   settings: { unit: getSetting('unit', 'C'), notify: notifySettings(), hasPin: !!getSetting('pin') },
   webhooks: db.prepare('SELECT * FROM webhooks ORDER BY id').all(),
   devices: db.prepare('SELECT id, parent_id, device, created_at, last_status, endpoint FROM push_subs ORDER BY id').all(),
   vapidPublicKey: VAPID.publicKey,
   appPush: APNs.enabled(),
 });
+
+/** Checks a prescription plan sent by the app. Times are minutes after midnight. Returns null if it makes no sense. */
+function cleanPlan(b) {
+  const list = (v, max) => (Array.isArray(v) && v.length <= max && v.every((x) => Number.isInteger(x) && x >= 0 && x < 1440) ? [...v].sort((x, y) => x - y) : null);
+  const int = (v, lo, hi, d) => (Number.isInteger(v) ? Math.min(hi, Math.max(lo, v)) : d);
+  const times = list(b.times, 6), meals = list(b.meals, 8);
+  if (!times?.length || !meals || !['any', 'empty', 'with'].includes(b.food) || !Number.isInteger(b.start_at)) return null;
+  return {
+    times_per_day: times.length, food: b.food, before_min: int(b.before_min, 0, 360, 60), after_min: int(b.after_min, 0, 360, 120), min_gap_min: int(b.min_gap_min, 1, 1440, null),
+    wake: int(b.wake, 0, 1439, 420), bed: int(b.bed, 0, 1439, 1170), meals, times, start_at: b.start_at, days: int(b.days, 1, 90, null), remind: b.remind !== false,
+  };
+}
 
 function entryFields(b) {
   const type = ['temp', 'med', 'note'].includes(b.type) ? b.type : null;
@@ -191,6 +210,8 @@ function removePhoto(table, id) {
 // ---------- notifications ----------
 const markSent = (key) => db.prepare('INSERT OR IGNORE INTO sent_notifications (key, at) VALUES (?, ?)').run(key, Date.now()).changes === 1;
 
+const apnsTokenGone = (r) => r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason));
+
 // `onlyUser` limits a notification to one account's own devices (used by Send Test Notification):
 // { id, parentId, endpoint } where endpoint is the browser's current Web Push subscription.
 async function dispatch(ev, { onlyWebhook = null, onlyUser = null } = {}) {
@@ -215,7 +236,7 @@ async function dispatch(ev, { onlyWebhook = null, onlyUser = null } = {}) {
       if (ev.excludeParent && d.parent_id === ev.excludeParent) continue;
       if (!mineApp(d)) continue;
       const r = await APNs.send(d, { title: ev.title, body: ev.body, tag: ev.tag, urgent: ev.urgent, personId: ev.personId });
-      if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) db.prepare('DELETE FROM apns_devices WHERE id=?').run(d.id);
+      if (apnsTokenGone(r)) db.prepare('DELETE FROM apns_devices WHERE id=?').run(d.id);
       else db.prepare('UPDATE apns_devices SET last_status=? WHERE id=?').run(r.status, d.id);
       results.push({ app: d.device || 'iPhone', status: r.status, ...(r.reason ? { reason: r.reason } : {}) });
     }
@@ -236,27 +257,60 @@ async function dispatch(ev, { onlyWebhook = null, onlyUser = null } = {}) {
   return results;
 }
 
+/**
+ * Quietly tells the family's other iPhones to refresh, so their reminders follow a change made on this one (a plan, a meal,
+ * a corrected entry). Changes close together are sent once, because Apple limits how many silent pushes a phone gets.
+ */
+let syncTimer = null, syncFrom = null;
+function syncPhones(sessionId) {
+  if (!APNs.enabled()) return;
+  if (syncTimer) { if (syncFrom !== sessionId) syncFrom = null; return; } // two phones changed something, so tell them all
+  syncFrom = sessionId;
+  syncTimer = setTimeout(async () => {
+    const from = syncFrom;
+    syncTimer = null;
+    try {
+      for (const d of db.prepare('SELECT * FROM apns_devices').all()) {
+        if (from != null && d.session_id === from) continue;
+        const r = await APNs.send(d, { silent: true, tag: 'sync' });
+        if (apnsTokenGone(r)) db.prepare('DELETE FROM apns_devices WHERE id=?').run(d.id);
+      }
+    } catch (e) { console.error('[sync]', e.message); }
+  }, 2000);
+}
+
 const medDef = (id) => (id ? db.prepare('SELECT * FROM medicines WHERE id=?').get(id) : null);
+/** Whether a prescription plan is running. The app works out its times (food, late doses), so the server must not announce its own. */
+const hasPlan = (pid, medId) => {
+  const r = medId && db.prepare('SELECT plan FROM plans WHERE person_id=? AND medicine_id=?').get(pid, medId);
+  if (!r) return false;
+  const p = JSON.parse(r.plan);
+  return !p.days || Date.now() < p.start_at + p.days * DAY;
+};
 const personById = (id) => db.prepare('SELECT * FROM people WHERE id=?').get(id);
 const dosesOf = (pid, e) => (e.medicine_id
   ? db.prepare("SELECT * FROM entries WHERE person_id=? AND type='med' AND medicine_id=? AND at>=?").all(pid, e.medicine_id, Date.now() - 2 * DAY)
   : db.prepare("SELECT * FROM entries WHERE person_id=? AND type='med' AND medicine_id IS NULL AND lower(medicine_name)=lower(?) AND at>=?").all(pid, e.medicine_name, Date.now() - 2 * DAY));
 
+/** Returns true if it sent an alert, which also makes the other phones refresh. */
 function onNewEntry(e) {
-  if (e.at < Date.now() - HOUR) return; // back-filled records don't notify
+  if (e.at < Date.now() - HOUR) return false; // back-filled records don't notify
   const n = notifySettings();
   const p = personById(e.person_id);
   const by = e.by_name ? ` by ${e.by_name}` : '';
   if (e.type === 'med' && n.doseGiven) {
     const med = medDef(e.medicine_id);
     const st = Dosing.doseStatus(dosesOf(p.id, e), Dosing.rulesFor(med));
-    const next = st.nextAt ? ` Next dose from ${fmtTime(st.nextAt)}.` : '';
+    const next = st.nextAt && !hasPlan(p.id, e.medicine_id) ? ` Next dose from ${fmtTime(st.nextAt)}.` : '';
     dispatch({ event: 'dose_given', person: p.name, title: `${p.name} had ${e.medicine_name}`, body: `${e.dose ? e.dose + ' ' : ''}given at ${fmtTime(e.at)}${by}.${next}`, tag: `dose-${p.id}`, url: `/#/person/${p.id}`, personId: p.id, excludeParent: e.by_parent_id, data: { entry: e } });
+    return true;
   }
   if (e.type === 'temp' && n.fever && e.temp_c >= n.feverC) {
     const high = e.temp_c >= 39;
     dispatch({ event: 'fever', person: p.name, title: `${p.name}: ${fmtTemp(e.temp_c)}${high ? ' – high fever' : ''}`, body: `Measured at ${fmtTime(e.at)}${by}.`, tag: `temp-${p.id}`, url: `/#/person/${p.id}`, personId: p.id, urgent: high, excludeParent: e.by_parent_id, data: { entry: e } });
+    return true;
   }
+  return false;
 }
 
 function tick() {
@@ -271,7 +325,7 @@ function tick() {
       for (const e of latest.values()) {
         const med = medDef(e.medicine_id);
         const rules = Dosing.rulesFor(med);
-        if (!rules.interval && !rules.max) continue;
+        if ((!rules.interval && !rules.max) || hasPlan(p.id, e.medicine_id)) continue;
         const st = Dosing.doseStatus(dosesOf(p.id, e), rules, now);
         if (st.nextAt && st.nextAt <= now && now - st.nextAt < WINDOW && markSent(`due:${st.last.id}`)) {
           const saved = med && db.prepare('SELECT dose FROM person_doses WHERE person_id=? AND medicine_id=?').get(p.id, med.id);
@@ -417,7 +471,7 @@ function createUser({ name, email, password, isAdmin = false, mustChange = false
 
 /** Removes every family record and photo (used when the last account is deleted and asks for it). */
 function eraseAllRecords() {
-  for (const t of ['entries', 'person_doses', 'people', 'parents', 'webhooks', 'push_subs', 'apns_devices', 'sent_notifications']) db.exec(`DELETE FROM ${t}`);
+  for (const t of ['entries', 'person_doses', 'plans', 'people', 'parents', 'webhooks', 'push_subs', 'apns_devices', 'sent_notifications']) db.exec(`DELETE FROM ${t}`);
   db.exec("DELETE FROM settings WHERE key IN ('pin','notify','unit')");
   for (const f of fs.readdirSync(PHOTO_DIR)) fs.rm(path.join(PHOTO_DIR, f), () => {});
 }
@@ -590,6 +644,7 @@ async function api(req, res, url) {
   const id = idStr && /^\d+$/.test(idStr) ? Number(idStr) : null;
   const m = req.method;
   const ok = () => send(res, 200, getState(req.user));
+  const synced = () => { syncPhones(req.sessionId); return ok(); };
 
   if (resource === 'state' && m === 'GET') return ok();
 
@@ -604,7 +659,7 @@ async function api(req, res, url) {
       };
       setSetting('notify', JSON.stringify(clean));
     }
-    return ok();
+    return synced();
   }
 
   if (resource === 'pin') {
@@ -635,6 +690,18 @@ async function api(req, res, url) {
     if (dose) db.prepare('INSERT INTO person_doses (person_id, medicine_id, dose) VALUES (?,?,?) ON CONFLICT(person_id, medicine_id) DO UPDATE SET dose=excluded.dose').run(id, medId, dose);
     else db.prepare('DELETE FROM person_doses WHERE person_id=? AND medicine_id=?').run(id, medId);
     return ok();
+  }
+
+  // A prescribed medicine's times of day, worked out in the app and agreed by the parent. Times only, never an amount.
+  if (resource === 'people' && sub === 'plans' && id && m === 'PUT') {
+    const b = await readBody(req);
+    const medId = num(b.medicine_id);
+    if (!personById(id) || !medId || !medDef(medId)) return send(res, 400, { error: 'Medicine not found' });
+    if (b.remove) { db.prepare('DELETE FROM plans WHERE person_id=? AND medicine_id=?').run(id, medId); return synced(); }
+    const plan = cleanPlan(b);
+    if (!plan) return send(res, 400, { error: "Those times don't look right" });
+    db.prepare('INSERT INTO plans (person_id, medicine_id, plan) VALUES (?,?,?) ON CONFLICT(person_id, medicine_id) DO UPDATE SET plan=excluded.plan').run(id, medId, JSON.stringify(plan));
+    return synced();
   }
 
   if (resource === 'people') {
@@ -677,9 +744,9 @@ async function api(req, res, url) {
       const vals = [name, str(b.default_dose, 60) || '', num(b.min_interval_h), num(b.max_per_24h)];
       if (m === 'POST') db.prepare('INSERT INTO medicines (name, default_dose, min_interval_h, max_per_24h) VALUES (?,?,?,?)').run(...vals);
       else db.prepare('UPDATE medicines SET name=?, default_dose=?, min_interval_h=?, max_per_24h=? WHERE id=?').run(...vals, id);
-      return ok();
+      return synced();
     }
-    if (m === 'DELETE' && id) { db.prepare('UPDATE medicines SET archived=1 WHERE id=?').run(id); return ok(); } // keeps history
+    if (m === 'DELETE' && id) { db.prepare('UPDATE medicines SET archived=1 WHERE id=?').run(id); return synced(); } // keeps history
   }
 
   if (resource === 'entries') {
@@ -694,13 +761,14 @@ async function api(req, res, url) {
       if (m === 'POST') {
         const r = db.prepare(`INSERT INTO entries (${ENTRY_COLS.join(',')}, created_at) VALUES (${ENTRY_COLS.map(() => '?').join(',')}, ?)`).run(...vals, Date.now());
         const e = db.prepare('SELECT * FROM entries WHERE id=?').get(r.lastInsertRowid);
-        onNewEntry(e);
+        if (!onNewEntry(e)) syncPhones(req.sessionId);
         return send(res, 200, e);
       }
       db.prepare(`UPDATE entries SET ${ENTRY_COLS.map((c) => c + '=?').join(',')} WHERE id=?`).run(...vals, id);
+      syncPhones(req.sessionId);
       return send(res, 200, db.prepare('SELECT * FROM entries WHERE id=?').get(id));
     }
-    if (m === 'DELETE' && id) { db.prepare('DELETE FROM entries WHERE id=?').run(id); return send(res, 200, { ok: true }); }
+    if (m === 'DELETE' && id) { db.prepare('DELETE FROM entries WHERE id=?').run(id); syncPhones(req.sessionId); return send(res, 200, { ok: true }); }
   }
 
   if (resource === 'push' && (idStr === 'apns' || idStr === 'apns-remove') && m === 'POST') {
