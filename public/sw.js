@@ -2,7 +2,7 @@
 // Copyright (C) 2026 M Hansford. See LICENSE.
 // Service worker: network-first app shell (so updates show immediately), cache fallback offline,
 // plus Web Push notifications. API calls always go to the network.
-const CACHE = 'nesthealth-v10';
+const CACHE = 'nesthealth-v11';
 const SHELL = ['/', '/index.html', '/app.css', '/app.js', '/dosing.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/soam.png', '/icons/flag.svg', '/icons/flag-white.svg'];
 
 self.addEventListener('install', (e) => {

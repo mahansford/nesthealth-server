@@ -286,4 +286,4 @@ The licence doesn't cover the NestHealth name and icon, the SoAm name and logo, 
 
 ---
 
-<sub>NestHealth is a logbook, not medical advice, and it doesn't calculate doses. Always follow your medicine's label, and speak to a pharmacist, your GP or NHS 111 if you're worried. In an emergency, call 999.</sub>
+<sub>NestHealth is a logbook, not medical advice, and it doesn't calculate doses. Always follow your medicine's label, and speak to a pharmacist, your doctor or your local health advice line if you're worried. In an emergency, call your local emergency number.</sub>

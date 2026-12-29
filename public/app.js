@@ -80,6 +80,35 @@ function ageText(dob) {
   return `${Math.floor(m / 12)} years`;
 }
 
+// Who to contact when you're worried, by country. Keep in step with HealthAdvice.swift in the iPhone app and the website's
+// Support page. The country comes from the time zone, because many browsers outside the US are set to US English.
+// Anywhere that isn't listed gets no number: a wrong one is worse than none.
+const CARE = {
+  GB: ['contact your GP or call NHS 111', '999', 'In Northern Ireland, call your GP out-of-hours service instead of 111.'],
+  IE: ['contact your GP or GP out-of-hours service', '112 or 999'],
+  US: ['contact your doctor', '911'],
+  CA: ["contact your doctor or call 811 where it's available", '911'],
+  AU: ['contact your GP or call healthdirect on 1800 022 222', '000', 'In Queensland, call 13 HEALTH (13 43 25 84).'],
+  NZ: ['contact your GP or call Healthline on 0800 611 116', '111'],
+  DE: ['contact your doctor or call 116 117', '112'],
+  EU: ['contact your doctor or local out-of-hours service', '112'],
+  other: ['contact your doctor or local health service', 'your local emergency number'],
+};
+const CARE_ZONES = {
+  GB: 'Europe/London Europe/Belfast GB',
+  IE: 'Europe/Dublin Eire',
+  US: 'America/New_York America/Detroit America/Chicago America/Menominee America/Denver America/Boise America/Phoenix America/Los_Angeles America/Anchorage America/Juneau America/Sitka America/Metlakatla America/Yakutat America/Nome America/Adak America/Louisville America/Indianapolis Pacific/Honolulu',
+  CA: 'America/Toronto America/Montreal America/Nipigon America/Thunder_Bay America/Atikokan America/Iqaluit America/Pangnirtung America/Halifax America/Glace_Bay America/Moncton America/Goose_Bay America/St_Johns America/Blanc-Sablon America/Winnipeg America/Rainy_River America/Rankin_Inlet America/Resolute America/Regina America/Swift_Current America/Edmonton America/Cambridge_Bay America/Yellowknife America/Inuvik America/Creston America/Dawson_Creek America/Fort_Nelson America/Whitehorse America/Dawson America/Vancouver',
+  NZ: 'Pacific/Auckland Pacific/Chatham NZ',
+  DE: 'Europe/Berlin Europe/Busingen',
+  EU: 'Europe/Vienna Europe/Brussels Europe/Sofia Europe/Zagreb Asia/Nicosia Europe/Nicosia Europe/Prague Europe/Copenhagen Europe/Tallinn Europe/Helsinki Europe/Mariehamn Europe/Paris Europe/Athens Europe/Budapest Europe/Rome Europe/Riga Europe/Vilnius Europe/Luxembourg Europe/Malta Europe/Amsterdam Europe/Warsaw Europe/Lisbon Atlantic/Madeira Atlantic/Azores Europe/Bucharest Europe/Bratislava Europe/Ljubljana Europe/Madrid Africa/Ceuta Atlantic/Canary Europe/Stockholm Atlantic/Reykjavik Europe/Vaduz Europe/Oslo',
+};
+function careAdvice(zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '') {
+  const country = /^Australia\//.test(zone) ? 'AU' : /^America\/(Indiana|Kentucky|North_Dakota)\//.test(zone) ? 'US'
+    : Object.keys(CARE_ZONES).find((c) => CARE_ZONES[c].split(' ').includes(zone)) || 'other';
+  const [contact, emergency, except] = CARE[country];
+  return `If you're worried about someone's temperature or symptoms, ${contact}. ${except ? `${except} ` : ''}In an emergency, call ${emergency}.`;
+}
 // AGPL section 13: people using this web app must be able to get its source code.
 // If you run a modified version for others, point this at your own source.
 const SOURCE_URL = 'https://github.com/mahansford/nesthealth-server';
@@ -620,7 +649,7 @@ function viewSettings() {
           <div class="section-footer">Records are stored on your home server and shared by everyone who uses this app.</div></div>
         <p class="by-soam"><b>NestHealth</b> by <img src="/icons/soam.png" width="63" height="15" alt="SoAm"></p>
         <p class="britain"><picture><source srcset="/icons/flag-white.svg" media="(prefers-color-scheme: dark)"><img src="/icons/flag.svg" width="44" height="22" alt=""></picture>Made in Britain</p>
-        <p class="disclaimer">NestHealth is a logbook, not medical advice. If you're worried about someone's temperature or symptoms, contact your GP or call NHS 111.<br><br>
+        <p class="disclaimer">NestHealth is a logbook, not medical advice. ${careAdvice()}<br><br>
           <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/support.html" target="_blank" rel="noopener">Support</a> · <a href="${SOURCE_URL}" target="_blank" rel="noopener">Source code</a> (AGPL)</p>
       </main>`,
     onMount(root) {
