@@ -618,6 +618,8 @@ function viewSettings() {
             <div class="icon-tile" style="background:var(--green)">${icon('download')}</div><div class="row-main">Export all records (CSV)</div>${icon('chev', 'chev')}</a>
           </div>
           <div class="section-footer">Records are stored on your home server and shared by everyone who uses this app.</div></div>
+        <p class="by-soam"><b>NestHealth</b> by <img src="/icons/soam.png" width="63" height="15" alt="SoAm"></p>
+        <p class="britain"><picture><source srcset="/icons/flag-white.svg" media="(prefers-color-scheme: dark)"><img src="/icons/flag.svg" width="44" height="22" alt=""></picture>Made in Britain</p>
         <p class="disclaimer">NestHealth is a logbook, not medical advice. If you're worried about someone's temperature or symptoms, contact your GP or call NHS 111.<br><br>
           <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/support.html" target="_blank" rel="noopener">Support</a> · <a href="${SOURCE_URL}" target="_blank" rel="noopener">Source code</a> (AGPL)</p>
       </main>`,
@@ -1293,6 +1295,7 @@ function showSignIn(setup) {
     <main class="page auth-page">
       <div class="auth-icon">${icon('thermo')}</div>
       <h1 class="auth-title">${setup ? 'Welcome' : 'NestHealth'}</h1>
+      ${setup ? '' : `<p class="by-soam">by <img src="/icons/soam.png" width="63" height="15" alt="SoAm"></p>`}
       <p class="auth-sub">${setup ? 'Create the first account for this server. You can add the rest of the family afterwards.' : 'Sign in to see the family’s temperatures and medicines.'}</p>
       <form data-auth novalidate>
         <div class="section"><div class="group">

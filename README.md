@@ -282,7 +282,7 @@ Copyright (C) 2026 M Hansford.
 
 The NestHealth server and web app are free software under the **[GNU Affero General Public License v3.0 or later](LICENSE)**. You can use, study, change and share them. If you modify them and let other people use your version over a network, you must offer those people your modified source code.
 
-The licence doesn't cover the NestHealth name, icon or the iPhone app and its screenshots. Forks are welcome; please give them their own name and icon.
+The licence doesn't cover the NestHealth name and icon, the SoAm name and logo, or the iPhone app and its screenshots. Forks are welcome; please give them their own name and icon, and take out the SoAm logo.
 
 ---
 

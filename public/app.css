@@ -423,6 +423,12 @@ input[type="range"].slider::-moz-range-thumb { width: 38px; height: 24px; border
 .keypad button.txt { background: none; font-size: 17px; }
 
 .disclaimer { font-size: 12px; color: var(--label-2); text-align: center; padding: 0 32px; line-height: 1.4; }
+.by-soam { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 14px; font-size: 15px; color: var(--label-2); }
+.by-soam b { font-weight: 600; color: var(--label); }
+.by-soam img { display: block; }
+.britain { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 12px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase; color: #012169; }
+.britain img { display: block; }
+@media (prefers-color-scheme: dark) { .britain { color: #fff; } }
 .inline-note { font-size: 13px; color: var(--label-2); padding: 0 20px 12px; line-height: 1.35; }
 
 /* ============ Sign in ============ */
