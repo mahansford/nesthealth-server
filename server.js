@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 M Hansford. See LICENSE.
-// NestHealth – tiny zero-dependency server (Node >= 22.13, built-in SQLite)
+// SoAm Health – tiny zero-dependency server (Node >= 22.13, built-in SQLite)
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -18,7 +18,7 @@ const PHOTO_DIR = path.join(DATA_DIR, 'photos');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:family-health@example.com';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // e.g. https://health.example.com (passkeys)
-const SITE_URL = (process.env.SITE_URL || 'https://nesthealth.soam.uk').replace(/\/+$/, ''); // public website (privacy, support)
+const SITE_URL = (process.env.SITE_URL || 'https://health.soam.uk').replace(/\/+$/, ''); // public website (privacy, support)
 const SESSION_DAYS = 90;
 const HOUR = 36e5, DAY = 864e5;
 
@@ -575,7 +575,7 @@ async function authApi(req, res, url) {
     if (!passkeys) return send(res, 400, { error: 'Passkeys need the app to be opened over HTTPS with a domain name.' });
     return send(res, 200, {
       challenge: Auth.newChallenge('reg', user.id),
-      rp: { name: 'NestHealth', id: rpId },
+      rp: { name: 'SoAm Health', id: rpId },
       user: { id: Auth.b64u(Buffer.from(`user-${user.id}`)), name: user.email, displayName: user.name },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
@@ -802,7 +802,7 @@ async function api(req, res, url) {
   if (resource === 'webhooks') {
     if (sub === 'test' && id && m === 'POST') {
       const hook = db.prepare('SELECT * FROM webhooks WHERE id=?').get(id);
-      const [r] = await dispatch({ event: 'test', title: 'NestHealth test', body: 'Webhook notifications are working.' }, { onlyWebhook: hook });
+      const [r] = await dispatch({ event: 'test', title: 'SoAm Health test', body: 'Webhook notifications are working.' }, { onlyWebhook: hook });
       return send(res, 200, r);
     }
     if (m === 'POST' || m === 'PUT') {
@@ -821,7 +821,7 @@ async function api(req, res, url) {
     // Only the signed-in person's own phones and browsers, never the rest of the family.
     const b = await readBody(req).catch(() => ({}));
     const onlyUser = { id: req.user.id, parentId: req.user.parent_id ?? null, endpoint: str(b.endpoint, 1000) };
-    const results = await dispatch({ event: 'test', title: 'NestHealth', body: 'Test notification – everything is working.' }, { onlyUser });
+    const results = await dispatch({ event: 'test', title: 'SoAm Health', body: 'Test notification – everything is working.' }, { onlyUser });
     return send(res, 200, { results });
   }
 
@@ -836,7 +836,7 @@ async function api(req, res, url) {
     const lines = rows.map((r) => [new Date(r.at).toISOString(), r.person, r.type, r.temp_c, r.method, r.medicine_name, r.dose, r.note, r.by_name].map(csvCell).join(','));
     return send(res, 200, [head.join(','), ...lines].join('\n'), {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="nesthealth-${new Date().toISOString().slice(0, 10)}.csv"`,
+      'Content-Disposition': `attachment; filename="soam-health-${new Date().toISOString().slice(0, 10)}.csv"`,
     });
   }
 
@@ -896,7 +896,7 @@ http.createServer(async (req, res) => {
     console.error(e);
     send(res, 500, { error: 'Server error' });
   }
-}).listen(PORT, () => console.log(`NestHealth listening on :${PORT} (data: ${DATA_DIR})`));
+}).listen(PORT, () => console.log(`SoAm Health listening on :${PORT} (data: ${DATA_DIR})`));
 
 const shutdown = () => { try { db.close(); } catch {} process.exit(0); };
 process.on('SIGTERM', shutdown);

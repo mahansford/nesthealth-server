@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 M Hansford. See LICENSE.
-/* NestHealth – vanilla JS single-page app (iOS 26 style) */
+/* SoAm Health – vanilla JS single-page app (iOS 26 style) */
 'use strict';
 
 // ============ Icons ============
@@ -647,9 +647,9 @@ function viewSettings() {
             <div class="icon-tile" style="background:var(--green)">${icon('download')}</div><div class="row-main">Export all records (CSV)</div>${icon('chev', 'chev')}</a>
           </div>
           <div class="section-footer">Records are stored on your home server and shared by everyone who uses this app.</div></div>
-        <p class="by-soam"><b>NestHealth</b> by <img src="/icons/soam.png" width="63" height="15" alt="SoAm"></p>
+        <p class="by-soam"><img src="/icons/soam.png" width="71" height="17" alt="SoAm"><b>Health</b></p>
         <p class="britain"><picture><source srcset="/icons/flag-white.svg" media="(prefers-color-scheme: dark)"><img src="/icons/flag.svg" width="44" height="22" alt=""></picture>Made in Britain</p>
-        <p class="disclaimer">NestHealth is a logbook, not medical advice. ${careAdvice()}<br><br>
+        <p class="disclaimer">SoAm Health is a logbook, not medical advice. ${careAdvice()}<br><br>
           <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/support.html" target="_blank" rel="noopener">Support</a> · <a href="${SOURCE_URL}" target="_blank" rel="noopener">Source code</a> (AGPL)</p>
       </main>`,
     onMount(root) {
@@ -716,7 +716,7 @@ const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in win
 function pushHelp() {
   const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
   if (!window.isSecureContext) return 'Push notifications need the app to be opened over HTTPS. See the README for easy options (Tailscale, Caddy or a Cloudflare Tunnel). Webhooks work without it.';
-  if (iOS && !isStandalone) return 'On iPhone, first add NestHealth to your Home Screen (Share → Add to Home Screen), then open it from there to turn on notifications.';
+  if (iOS && !isStandalone) return 'On iPhone, first add SoAm Health to your Home Screen (Share → Add to Home Screen), then open it from there to turn on notifications.';
   if (!pushSupported()) return 'This browser does not support push notifications.';
   return '';
 }
@@ -1323,8 +1323,7 @@ function showSignIn(setup) {
   $('#app').innerHTML = `
     <main class="page auth-page">
       <div class="auth-icon">${icon('thermo')}</div>
-      <h1 class="auth-title">${setup ? 'Welcome' : 'NestHealth'}</h1>
-      ${setup ? '' : `<p class="by-soam">by <img src="/icons/soam.png" width="63" height="15" alt="SoAm"></p>`}
+      <h1 class="auth-title">${setup ? 'Welcome' : 'SoAm Health'}</h1>
       <p class="auth-sub">${setup ? 'Create the first account for this server. You can add the rest of the family afterwards.' : 'Sign in to see the family’s temperatures and medicines.'}</p>
       <form data-auth novalidate>
         <div class="section"><div class="group">
@@ -1460,7 +1459,7 @@ function viewAccount() {
             <div class="row-main">Change Password</div>${icon('chev', 'chev')}</button></div></div>
           <div class="section"><div class="section-header">Passkeys</div><div class="group">${pk}
             ${a.passkeysAvailable && window.PublicKeyCredential ? `<button class="row action" data-add-pk>${icon('plus')}Add a Passkey</button>` : ''}</div>
-            <div class="section-footer">${a.passkeysAvailable ? 'Sign in with Face ID, Touch ID or your screen lock instead of your password. Tap a passkey to remove it.' : 'Passkeys need NestHealth to be opened over HTTPS using a domain name (for example with Tailscale or a reverse proxy). See the README.'}</div></div>
+            <div class="section-footer">${a.passkeysAvailable ? 'Sign in with Face ID, Touch ID or your screen lock instead of your password. Tap a passkey to remove it.' : 'Passkeys need SoAm Health to be opened over HTTPS using a domain name (for example with Tailscale or a reverse proxy). See the README.'}</div></div>
           <div class="section"><div class="section-header">Signed-in Devices</div><div class="group">${sessions}</div>
             <div class="section-footer">Tap a device to sign it out.</div></div>
           <div class="section"><div class="group"><button class="row destructive" data-signout>Sign Out</button></div></div>
@@ -1480,7 +1479,7 @@ function viewAccount() {
         }));
         $('[data-delete-account]', box).addEventListener('click', () => deleteAccountSheet());
         $('[data-signout]', box).addEventListener('click', async () => {
-          const i = await alertDialog({ title: 'Sign out of NestHealth?', buttons: [{ label: 'Cancel' }, { label: 'Sign Out', role: 'destructive' }] });
+          const i = await alertDialog({ title: 'Sign out of SoAm Health?', buttons: [{ label: 'Cancel' }, { label: 'Sign Out', role: 'destructive' }] });
           if (i !== 1) return;
           try { await disablePush(); } catch {}
           await api('POST', 'auth/logout').catch(() => {});

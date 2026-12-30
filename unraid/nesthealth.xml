@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>NestHealth</Name>
+  <Name>SoAm Health</Name>
   <Repository>hansford909/nesthealth-server</Repository>
   <Registry>https://hub.docker.com/r/hansford909/nesthealth-server</Registry>
   <Network>bridge</Network>
@@ -8,13 +8,13 @@
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Support>https://github.com/mahansford/nesthealth-server/issues</Support>
-  <Project>https://nesthealth.soam.uk</Project>
+  <Project>https://health.soam.uk</Project>
   <ReadMe>https://github.com/mahansford/nesthealth-server#readme</ReadMe>
   <Overview>A private, self-hosted fever and medicine log for families. Every parent's phone shares the same temperatures and doses, and nothing leaves your home.&#xD;
 &#xD;
-Log temperatures and medicines in seconds, see at a glance when the next dose can be given (from the timings you set from each medicine's label), and get reminders and alerts. Includes a web app for any browser, and works with the NestHealth iPhone app. Accounts for each parent, passkeys over HTTPS, Web Push, and webhooks for ntfy, Home Assistant, Discord and Slack.&#xD;
+Log temperatures and medicines in seconds, see at a glance when the next dose can be given (from the timings you set from each medicine's label), and get reminders and alerts. Includes a web app for any browser, and works with the SoAm Health iPhone app. Accounts for each parent, passkeys over HTTPS, Web Push, and webhooks for ntfy, Home Assistant, Discord and Slack.&#xD;
 &#xD;
-After starting, open the WebUI and create the first account: it becomes the admin, who adds the rest of the family. NestHealth is a logbook, not medical advice, and it never calculates doses.</Overview>
+After starting, open the WebUI and create the first account: it becomes the admin, who adds the rest of the family. SoAm Health is a logbook, not medical advice, and it never calculates doses.</Overview>
   <Category>Productivity: Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/mahansford/nesthealth-server/main/unraid/nesthealth.xml</TemplateURL>

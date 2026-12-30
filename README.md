@@ -1,8 +1,8 @@
 <p align="center">
-  <img src=".github/assets/nesthealth-icon.png" width="112" height="112" alt="NestHealth icon">
+  <img src=".github/assets/nesthealth-icon.png" width="112" height="112" alt="SoAm Health icon">
 </p>
 
-<h1 align="center">NestHealth server</h1>
+<h1 align="center">SoAm Health server</h1>
 
 <p align="center">
   <strong>A private, self-hosted fever and medicine log for families.</strong><br>
@@ -23,18 +23,18 @@
 </p>
 
 <p align="center">
-  <a href="https://nesthealth.soam.uk">Website</a> ·
-  <a href="https://nesthealth.soam.uk/docs">Documentation</a> ·
+  <a href="https://health.soam.uk">Website</a> ·
+  <a href="https://health.soam.uk/docs">Documentation</a> ·
   <a href="https://hub.docker.com/r/hansford909/nesthealth-server">Docker Hub</a> ·
-  <a href="https://nesthealth.soam.uk/support">Support</a> ·
+  <a href="https://health.soam.uk/support">Support</a> ·
   <a href="https://testflight.apple.com/join/REbwpe6V">iPhone app (TestFlight beta)</a>
 </p>
 
 ---
 
-When someone in the family is poorly, it's hard to remember who had what and when, especially at 3am and when two parents are taking turns. **NestHealth** keeps every temperature and every dose in one place, and shows at a glance when the next dose can be given.
+When someone in the family is poorly, it's hard to remember who had what and when, especially at 3am and when two parents are taking turns. **SoAm Health** keeps every temperature and every dose in one place, and shows at a glance when the next dose can be given.
 
-This repository is the **NestHealth server**: a small, dependency-free Node.js program that stores your family's records in SQLite and serves both the API for the NestHealth iPhone app and a full **web app** that works in any browser.
+This repository is the **SoAm Health server**: a small, dependency-free Node.js program that stores your family's records in SQLite and serves both the API for the SoAm Health iPhone app and a full **web app** that works in any browser.
 
 <p align="center">
   <img src=".github/assets/1-family.png" width="200" alt="Family screen: each child's latest temperature and when their next dose is due">
@@ -45,7 +45,7 @@ This repository is the **NestHealth server**: a small, dependency-free Node.js p
   &nbsp;
   <img src=".github/assets/5-log.png" width="200" alt="The whole family's log">
 </p>
-<p align="center"><sub>The NestHealth iPhone app, connected to a NestHealth server.</sub></p>
+<p align="center"><sub>The SoAm Health iPhone app, connected to a SoAm Health server.</sub></p>
 
 ## Contents
 
@@ -73,7 +73,7 @@ This repository is the **NestHealth server**: a small, dependency-free Node.js p
 - Each medicine has a minimum time between doses and a daily maximum, set by you from its label.
 - **Quick Dose:** save each child's usual dose from their medicine's label, then log it with one tap.
 - A warning if it's too soon for another dose, and a reminder when it can be given again.
-- NestHealth **never calculates doses**. It only records what you enter.
+- SoAm Health **never calculates doses**. It only records what you enter.
 
 **Seeing the picture**
 - A family screen with everyone's latest reading and "next dose" countdowns.
@@ -93,7 +93,7 @@ You need an always-on computer with Docker: a home server, a NAS or a Raspberry 
 
 ```bash
 mkdir nesthealth && cd nesthealth
-curl -O https://nesthealth.soam.uk/download/docker-compose.yml
+curl -O https://health.soam.uk/download/docker-compose.yml
 docker compose up -d
 ```
 
@@ -108,7 +108,7 @@ Then open `http://<server-address>:8080` (for example `http://192.168.1.20:8080`
 
 It also runs in NAS apps such as Synology Container Manager and Portainer: use the image `hansford909/nesthealth-server`, port `8080`, and a volume or folder mounted at `/data`. If you mount a folder, set `PUID` and `PGID` to the user and group that own it.
 
-**Unraid:** search for **NestHealth** in **Apps** (Community Applications). If it isn't listed yet, open Unraid's terminal and add the template yourself:
+**Unraid:** search for **SoAm Health** in **Apps** (Community Applications). If it isn't listed yet, open Unraid's terminal and add the template yourself:
 
 ```bash
 curl -o /boot/config/plugins/dockerMan/templates-user/my-nesthealth.xml https://raw.githubusercontent.com/mahansford/nesthealth-server/main/unraid/nesthealth.xml
@@ -135,7 +135,7 @@ docker compose up -d --build
 
 The iPhone app is in public beta: open [the TestFlight link](https://testflight.apple.com/join/REbwpe6V) on your iPhone and install Apple's free TestFlight app when asked.
 
-1. In NestHealth on iPhone, choose **Share with the family**. If you've been using *Just this iPhone*, go to **Settings → Data → Connect to a Home Server** instead, and your records can be copied across.
+1. In SoAm Health on iPhone, choose **Share with the family**. If you've been using *Just this iPhone*, go to **Settings → Data → Connect to a Home Server** instead, and your records can be copied across.
 2. Enter the server's address including the port, such as `http://192.168.1.20:8080`, or its HTTPS address.
 3. Sign in with your account.
 
@@ -154,14 +154,14 @@ Instant alerts and passkeys inside the iPhone app rely on Apple keys that belong
 
 ## The web app
 
-Open the server's address in any browser to use NestHealth on a computer, an Android phone or a tablet. It has the same features as the iPhone app.
+Open the server's address in any browser to use SoAm Health on a computer, an Android phone or a tablet. It has the same features as the iPhone app.
 
 - **iPhone and iPad:** open it in Safari, then **Share → Add to Home Screen**. It opens full screen, like an app.
 - **Android:** open it in Chrome, then **⋮ → Add to Home screen** (or **Install app**).
 
 ## HTTPS and access away from home
 
-On your home network, plain `http://` works for logging and syncing. **HTTPS** is needed for Web Push and passkeys, and a VPN or tunnel lets you use NestHealth away from home:
+On your home network, plain `http://` works for logging and syncing. **HTTPS** is needed for Web Push and passkeys, and a VPN or tunnel lets you use SoAm Health away from home:
 
 - **Tailscale** (easiest): `tailscale serve --bg 8080` gives you `https://<machine>.<tailnet>.ts.net` on every device in your tailnet.
 - **A reverse proxy** such as Caddy, Nginx Proxy Manager or Traefik, with a certificate for a domain you own.
@@ -244,7 +244,7 @@ To stay on one version, use a tag such as `hansford909/nesthealth-server:1.0` in
 - The server never contacts the developer. It only talks to the push services and webhooks you set up. There are no ads, analytics or tracking.
 - Keep it on your home network or a VPN such as Tailscale rather than exposing it directly to the internet. If you do expose it, put an access layer such as Cloudflare Access in front.
 
-See the [privacy policy](https://nesthealth.soam.uk/privacy) for the app as a whole.
+See the [privacy policy](https://health.soam.uk/privacy) for the app as a whole.
 
 ## Running without Docker
 
@@ -260,7 +260,7 @@ Records are stored in `./data`. Set `DATA_DIR` to keep them somewhere else and `
 
 ## How it's built
 
-NestHealth has **no dependencies**: it uses only what comes with Node.js.
+SoAm Health has **no dependencies**: it uses only what comes with Node.js.
 
 | File | What it does |
 |---|---|
@@ -272,18 +272,18 @@ NestHealth has **no dependencies**: it uses only what comes with Node.js.
 
 ## Support
 
-- **Documentation:** [nesthealth.soam.uk/docs](https://nesthealth.soam.uk/docs), including [troubleshooting](https://nesthealth.soam.uk/docs#troubleshooting)
-- **Help with the app:** [nesthealth.soam.uk/support](https://nesthealth.soam.uk/support)
+- **Documentation:** [health.soam.uk/docs](https://health.soam.uk/docs), including [troubleshooting](https://health.soam.uk/docs#troubleshooting)
+- **Help with the app:** [health.soam.uk/support](https://health.soam.uk/support)
 - **Bugs and ideas:** [open an issue](https://github.com/mahansford/nesthealth-server/issues)
 
 ## Licence
 
 Copyright (C) 2026 M Hansford.
 
-The NestHealth server and web app are free software under the **[GNU Affero General Public License v3.0 or later](LICENSE)**. You can use, study, change and share them. If you modify them and let other people use your version over a network, you must offer those people your modified source code.
+The SoAm Health server and web app are free software under the **[GNU Affero General Public License v3.0 or later](LICENSE)**. You can use, study, change and share them. If you modify them and let other people use your version over a network, you must offer those people your modified source code.
 
-The licence doesn't cover the NestHealth name and icon, the SoAm name and logo, or the iPhone app and its screenshots. Forks are welcome; please give them their own name and icon, and take out the SoAm logo.
+The licence doesn't cover the SoAm Health name and icon, the SoAm name and logo, or the iPhone app and its screenshots. Forks are welcome; please give them their own name and icon, and take out the SoAm logo.
 
 ---
 
-<sub>NestHealth is a logbook, not medical advice, and it doesn't calculate doses. Always follow your medicine's label, and speak to a pharmacist, your doctor or your local health advice line if you're worried. In an emergency, call your local emergency number.</sub>
+<sub>SoAm Health is a logbook, not medical advice, and it doesn't calculate doses. Always follow your medicine's label, and speak to a pharmacist, your doctor or your local health advice line if you're worried. In an emergency, call your local emergency number.</sub>

@@ -1,4 +1,4 @@
-# Builds the NestHealth server image for amd64 and arm64 (Raspberry Pi) and publishes it to
+# Builds the SoAm Health server image for amd64 and arm64 (Raspberry Pi) and publishes it to
 # Docker Hub as hansford909/nesthealth-server.
 #   Tag vX.Y.Z  -> X.Y.Z, X.Y, X and latest
 #   Run manually from the Actions tab -> latest
